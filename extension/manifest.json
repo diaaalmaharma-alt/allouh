@@ -1,14 +1,17 @@
 {
  "manifest_version": 3,
  "name": "عاللوح لأجيال",
- "version": "1.0.0",
- "description": "بتعبّي علاماتك من عاللوح بجدول العلامات بأجيال. أنت بتراجع وأنت بتحفظ.",
+ "version": "1.1.0",
+ "description": "بتجيب صفوفك من أجيال لعاللوح، وبتعبّي علاماتك بجدول العلامات. أنت بتراجع وأنت بتحفظ.",
  "icons": {
   "128": "icon.png"
  },
  "permissions": [
-  "clipboardRead"
+  "storage"
  ],
+ "background": {
+  "service_worker": "background.js"
+ },
  "content_scripts": [
   {
    "matches": [
@@ -20,6 +23,27 @@
    ],
    "run_at": "document_idle",
    "all_frames": true
+  },
+  {
+   "matches": [
+    "https://ajyal.moe.gov.jo/emis/EduWaveEducational/DegreesEducationalPathSystem.aspx*"
+   ],
+   "js": [
+    "page.js"
+   ],
+   "run_at": "document_idle",
+   "all_frames": true,
+   "world": "MAIN"
+  },
+  {
+   "matches": [
+    "https://diaaalmaharma-alt.github.io/allouh/*"
+   ],
+   "js": [
+    "bridge.js"
+   ],
+   "run_at": "document_idle"
   }
- ]
+ ],
+ "minimum_chrome_version": "111"
 }
