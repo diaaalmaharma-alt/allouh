@@ -22,7 +22,9 @@
       const n = names.filter(n => m.y > n.t - 14 && m.y < n.b + 14).sort((p, q) => Math.abs(p.y - m.y) - Math.abs(q.y - m.y) || q.name.length - p.name.length)[0]; if (!n) continue; const k = Math.round(n.y) + n.name; if (!rows.has(k)) rows.set(k, { name: n.name, y: n.y, cells: {} }); rows.get(k).cells[h.g] = { el: i, max: h.max, lock: i.disabled || i.readOnly }; }
     return { rows: [...rows.values()].sort((a, b) => a.y - b.y), heads: hs.length, fields: fields.length, names: names.length };
   }
-  const total = () => { const e = [...document.querySelectorAll('div,span,td,p,label')].find(e => /عدد السجلات/.test(txt(e)) && txt(e).length < 60 && shown(e) && num(txt(e)) !== null); return e ? num(txt(e)) : null; };
+  // العدد ممكن يكون بعنصر لحاله جنب الكلمة
+  const total = () => { for (const e of [...document.querySelectorAll('div,span,td,p,label,b')].filter(e => /عدد السجلات (الكلي|الاجمالي)|اجمالي (عدد )?السجلات/.test(L.base(txt(e))) && txt(e).length < 90 && shown(e)).reverse()) for (let p = e, i = 0; p && i < 3; p = p.parentElement, i++) { const m = L.digits(L.base(txt(p))).match(/(?:الكلي|السجلات|الاجمالي)\s*[:：]?\s*(\d{1,3})(?!\d)/); if (m) return +m[1]; } return null; };
+  const pageBtn = (nx, below) => [...document.querySelectorAll('a,button,span,li,input[type=button],input[type=submit]')].filter(e => (L.digits(txt(e)) || e.value) === nx && shown(e) && mid(e).y > below).sort((p, q) => q.matches('a,button,input') - p.matches('a,button,input') || p.children.length - q.children.length)[0];
   const sig = sc => sc.rows.map(r => r.name).join('|');
   // قيمة حقل من حقول البحث فوق
   function field(label) {
@@ -76,10 +78,9 @@
   async function collect() {
     if (!got || busy) return; busy = true; $('p').hidden = false; const say = h => { $('p').innerHTML = h + '<button id="stop">إلغاء</button>'; on('stop', async () => { got = null; busy = false; last = ''; await DB.remove('got'); draw(true); }); };
     while (got) { const sc = scan(), s = sig(sc); if (sc.rows.length && s !== got.seen) { got.seen = s; for (const r of sc.rows) if (!got.names.includes(r.name)) got.names.push(r.name); await DB.set({ got }); }
-      if (!got) return; if (!got.total || got.names.length >= got.total || got.page > 12) break; say(`<p class="k">جمعنا ${got.names.length} من ${got.total}...</p>`);
-      const bottom = Math.max(0, ...sc.rows.map(r => r.y)), nx = String(got.page + 1), btn = [...document.querySelectorAll('a,button,span,li,input[type=button],input[type=submit]')].filter(e => (L.digits(txt(e)) || e.value) === nx && shown(e) && mid(e).y > bottom).sort((p, q) => q.matches('a,button,input') - p.matches('a,button,input') || p.children.length - q.children.length)[0];
-      got.page++; await DB.set({ got }); if (btn) { btn.setAttribute('data-allouh-page', ''); document.dispatchEvent(new Event('allouh-page')); } else say(`<p class="w">جمعنا ${got.names.length} من ${got.total}. انتقل للصفحة ${nx} من تحت الجدول، وبنكمّل لحالنا.</p>`);
-      for (let i = 0; got && i < (btn ? 40 : 1200); i++) { await wait(250); const now = scan(); if (now.rows.length && sig(now) !== got.seen) break; if (btn && i === 39) say(`<p class="w">جمعنا ${got.names.length} من ${got.total}. انتقل للصفحة ${nx} من تحت الجدول، وبنكمّل لحالنا.</p>`); }
+      if (!got) return; const nx = String(got.page + 1), btn = pageBtn(nx, Math.max(0, ...sc.rows.map(r => r.y))), of = got.total ? ` من ${got.total}` : ''; if (got.page > 12 || (got.total ? got.names.length >= got.total : !btn)) break; say(`<p class="k">جمعنا ${got.names.length}${of}...</p>`);
+      got.page++; await DB.set({ got }); if (btn) { btn.setAttribute('data-allouh-page', ''); document.dispatchEvent(new Event('allouh-page')); } else say(`<p class="w">جمعنا ${got.names.length}${of}. انتقل للصفحة ${nx} من تحت الجدول، وبنكمّل لحالنا.</p>`);
+      for (let i = 0; got && i < (btn ? 40 : 1200); i++) { await wait(250); const now = scan(); if (now.rows.length && sig(now) !== got.seen) break; if (btn && i === 39) say(`<p class="w">جمعنا ${got.names.length}${of}. انتقل للصفحة ${nx} من تحت الجدول، وبنكمّل لحالنا.</p>`); }
       if (btn && got && sig(scan()) === got.seen) for (let i = 0; got && i < 1200 && sig(scan()) === got.seen; i++) await wait(250); }
     if (!got) return; const d = { name: got.name, subject: got.subject, names: got.names, at: Date.now() }; await DB.set({ incoming: d }); await DB.remove('got'); got = null; $('p').innerHTML = `<p class="k"><b>جمعنا ${d.names.length} طالب ✓</b></p><button id="site" class="go">كمّل بعاللوح</button>`; on('site', () => { window.open(SITE, '_blank'); busy = false; last = ''; $('p').hidden = true; });
   }
