@@ -131,22 +131,35 @@ const Logic = (() => {
     }
     return out;
   }
+  // نفس الاسم كامل، وإلا اسم أقصر من نفس الشخص. أكثر من واحد يعني ما منعرف
+  const lookup = (w, ks) => { const full = ks.filter(s => s.w.length === w.length && s.w.every((x, i) => same(x, w[i]))); return full.length ? full : ks.filter(s => w.length > 1 && s.w.length > 1 && (fits(w, s.w) === 1 || fits(s.w, w) === 1)); };
+  const find = (name, list) => { const hit = lookup(words(name), list.map(s => ({ s, w: words(s.name) }))); return hit.length === 1 ? hit[0].s : null; };
+
+  /* ===== سجل الفصل، بنفس أعمدة أجيال ===== */
+  const GROUPS = { a: { n: 'التقويم الأول', max: 30 }, b: { n: 'التقويم الثاني', max: 30 }, f: { n: 'نهاية الفصل', max: 40 } };
+  const freshParts = () => Object.entries(GROUPS).map(([g, x]) => ({ id: g + '0', g, n: x.n, max: x.max }));
+  // مجموع قسم: full يعني كل أجزائه انكتبت
+  function group(parts, vals, g) { const ps = parts.filter(p => p.g === g), got = ps.filter(p => vals?.[p.id] !== undefined && vals[p.id] !== null); return { sum: sum(got.map(p => +vals[p.id])), any: got.length > 0, full: ps.length > 0 && got.length === ps.length, max: sum(ps.map(p => p.max)) }; }
+  const partName = (parts, p) => parts.filter(x => x.g === p.g).length > 1 || p.n !== GROUPS[p.g].n ? `${GROUPS[p.g].n}، ${p.n}` : p.n;
+  const SIGN = 'عاللوح:';
+  const pack = (cls, term, parts, students, grades) => { const ok = Object.keys(GROUPS); return SIGN + JSON.stringify({ v: 1, c: cls.name, s: cls.subject, t: term, max: Object.fromEntries(ok.map(g => [g, group(parts, {}, g).max])), k: students.map(s => [s.name, ...ok.map(g => { const x = group(parts, grades[s.id], g); return x.full ? Math.round(x.sum + 1e-9) : null; })]) }); };
+  function unpack(text) { try { const t = String(text || '').trim(); if (!t.startsWith(SIGN)) return null; const d = JSON.parse(t.slice(SIGN.length)); return d.v === 1 && Array.isArray(d.k) && d.k.length <= 200 && d.k.every(r => Array.isArray(r) && typeof r[0] === 'string' && r.slice(1, 4).every(x => x === null || (typeof x === 'number' && x >= 0 && x <= 100))) ? d : null; } catch { return null; } }
   // علامات من إكسل لامتحان موجود. الخلية: علامة السؤال، أو حرف الجواب بنموذج أ، أو كلمة غايب
   function marksFrom(sheets, exam, students, now = {}) {
     const qs = exam.questions, ks = students.map(s => ({ ...s, w: words(s.name) })), res = { marks: {}, unknown: [], bad: [], same: 0, error: '' };
     for (const sh of sheets) {
       const hd = head(sh.rows); if (!hd) continue; const map = qs.map(() => -1); let tot = -1;
-      hd.h.forEach((x, c) => { if (hd.name.includes(c)) return; const m = x.match(/^(?:س|سوال|السوال|q)? ?(\d{1,2})(?!\d)/i); if (m && qs[m[1] - 1] && map[m[1] - 1] < 0) map[m[1] - 1] = c; else if (/مجموع|علامه|درجه|total|mark/i.test(x)) tot = c; });
+      hd.h.forEach((x, c) => { if (hd.name.includes(c)) return; const m = x.match(/^(?:س|سوال|السوال|q)? ?(\d{1,2})(?!\d)/i); if (m && qs[m[1] - 1] && map[m[1] - 1] < 0) map[m[1] - 1] = c; else if (qs.some((q, j) => q.n && map[j] < 0 && H(q.n) === x.replace(/ ?[/(:].*$/, ''))) map[qs.findIndex((q, j) => q.n && map[j] < 0 && H(q.n) === x.replace(/ ?[/(:].*$/, ''))] = c; else if (/مجموع|علامه|درجه|total|mark/i.test(x)) tot = c; });
       if (qs.length === 1 && map[0] < 0) map[0] = tot; if (map.every(c => c < 0)) continue; res.cols = map.filter(c => c >= 0).length;
       for (const r of sh.rows.slice(hd.row + 1)) {
         const nm = hd.name.map(c => r[c] || '').join(' ').trim(), w = words(nm); if (!w.length || /^(المجموع|المعدل|المتوسط|العدد)/.test(H(nm))) continue;
-        let hit = ks.filter(s => s.w.length === w.length && s.w.every((x, i) => same(x, w[i]))); if (!hit.length) hit = ks.filter(s => fits(w, s.w) === 1 || fits(s.w, w) === 1); if (hit.length !== 1 || res.marks[hit[0].id]) { res.unknown.push(nm); continue; }
+        const hit = lookup(w, ks); if (hit.length !== 1 || res.marks[hit[0].id]) { res.unknown.push(nm); continue; }
         const s = hit[0], old = now[s.id] || { away: false, form: 0, answers: {} }, an = { ...old.answers }; let away = false, ch = false, form = old.form, wrong = false;
         if (r.some((v, c) => !hd.name.includes(c) && ABS.test(H(v)))) { if (!old.away) res.marks[s.id] = { away: true, form, answers: old.answers }; else res.same++; continue; }
         const letters = qs.some((q, j) => map[j] >= 0 && q.t !== 'o' && /^[^\d.]/.test(H(r[map[j]] || ''))); if (letters && form) { form = 0; ch = true; }
         qs.forEach((q, j) => { const v = map[j] < 0 ? '' : H(r[map[j]] || '').replace(/[٫,]/g, '.'); if (!v) return; let a;
-          if (/^\d+(\.\d+)?$/.test(v)) { const x = +v; if (x > q.max + 1e-9 || (q.t !== 'o' && x !== 0 && Math.abs(x - q.max) > 1e-9)) { wrong = true; return res.bad.push(`${s.name}، سؤال ${j + 1}: ${v}`); } a = q.t === 'o' ? x : x ? q.key : score(q, an[q.i]) === 0 && answered(q, an[q.i]) ? an[q.i] : -1; }
-          else { a = q.t === 'm' ? ['ا', 'ب', 'ج', 'د'].indexOf(v) : q.t === 'tf' ? (/^(ص|صح)$/.test(v) ? 0 : /^(خ|خطا)$/.test(v) ? 1 : -1) : -1; if (a < 0) { wrong = true; return res.bad.push(`${s.name}، سؤال ${j + 1}: ${v}`); } }
+          if (/^\d+(\.\d+)?$/.test(v)) { const x = +v; if (x > q.max + 1e-9 || (q.t !== 'o' && x !== 0 && Math.abs(x - q.max) > 1e-9)) { wrong = true; return res.bad.push(`${s.name}، ${q.n || `سؤال ${j + 1}`}: ${v}`); } a = q.t === 'o' ? x : x ? q.key : score(q, an[q.i]) === 0 && answered(q, an[q.i]) ? an[q.i] : -1; }
+          else { a = q.t === 'm' ? ['ا', 'ب', 'ج', 'د'].indexOf(v) : q.t === 'tf' ? (/^(ص|صح)$/.test(v) ? 0 : /^(خ|خطا)$/.test(v) ? 1 : -1) : -1; if (a < 0) { wrong = true; return res.bad.push(`${s.name}، ${q.n || `سؤال ${j + 1}`}: ${v}`); } }
           if (an[q.i] !== a) { an[q.i] = a; ch = true; } });
         if (wrong) continue; if (ch || old.away && Object.keys(an).length && map.some(c => c >= 0 && r[c])) res.marks[s.id] = { away, form, answers: an }; else res.same++;
       }
@@ -154,6 +167,6 @@ const Logic = (() => {
     }
     res.error = 'ما لقينا عمود الاسم وأعمدة الأسئلة. نزّل ملف إكسل من هون، عبّيه، وارجع ارفعه.'; return res;
   }
-  return { LET, TF, LEVELS, MASTER, PASS, sum, fmt, full, answered, score, record, analyse, layout, choice, printable, problems, digits, phone, names, kids, people, message, absent, absentNote, roster, marksFrom, words };
+  return { LET, TF, LEVELS, MASTER, PASS, sum, fmt, full, answered, score, record, analyse, layout, choice, printable, problems, digits, phone, names, kids, people, message, absent, absentNote, roster, marksFrom, words, find, base, GROUPS, freshParts, group, partName, pack, unpack };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

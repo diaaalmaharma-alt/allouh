@@ -1,0 +1,25 @@
+{
+ "manifest_version": 3,
+ "name": "عاللوح لأجيال",
+ "version": "1.0.0",
+ "description": "بتعبّي علاماتك من عاللوح بجدول العلامات بأجيال. أنت بتراجع وأنت بتحفظ.",
+ "icons": {
+  "128": "icon.png"
+ },
+ "permissions": [
+  "clipboardRead"
+ ],
+ "content_scripts": [
+  {
+   "matches": [
+    "https://ajyal.moe.gov.jo/emis/EduWaveEducational/DegreesEducationalPathSystem.aspx*"
+   ],
+   "js": [
+    "logic.js",
+    "content.js"
+   ],
+   "run_at": "document_idle",
+   "all_frames": true
+  }
+ ]
+}
