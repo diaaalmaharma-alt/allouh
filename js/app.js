@@ -29,7 +29,7 @@ function badge(off) { const n = Object.values(queue).filter(j => j.u === uid).le
 addEventListener('online', flush); addEventListener('beforeunload', e => { if (Object.values(queue).some(j => j.u === uid)) { flush(); } });
 const setMark = (e, s, m) => { (marks[e.id] ||= {})[s] = m; later(`m:${e.id}:${s}`, 'marks', { exam_id: e.id, student_id: s, class_id: e.class_id, teacher: uid, away: m.away, form: m.form, answers: m.answers }); };
 const setGrade = (c, t, s, vals) => { ((grades[c] ||= {})[t] ||= {})[s] = vals; later(`g:${t}:${s}`, 'grades', { class_id: c, term: t, student_id: s, teacher: uid, vals }); share(); };
-const setDay = (c, d) => { (days[c] ||= {})[d.day] = d; later(`d:${c}:${d.day}`, 'days', { class_id: c, teacher: uid, day: d.day, absent: d.absent, late: d.late }); };
+const setDay = (c, d) => { (days[c] ||= {})[d.day] = d; later(`d:${c}:${d.day}`, 'days', { class_id: c, teacher: uid, day: d.day, absent: d.absent, late: d.late }); share(); };
 
 /* ===== التحميل ===== */
 async function loadAll() {
@@ -107,12 +107,12 @@ function bookPage(c, ks) {
 async function saveParts(c, ps) { await ok(db.from('books').upsert({ class_id: c, term: term(), teacher: uid, parts: ps, updated_at: new Date().toISOString() })); (books[c] ||= {})[term()] = ps; share(); }
 const EXT = 'extension/allouh-extension.zip';
 const ajyalPage = () => `${back('#/links', 'المنصات')}<h1>إضافة عاللوح لأجيال</h1><p style="margin-top:8px">بتعبّي علاماتك بصفحة «جدول العلامات» بأجيال، بدل ما تكتبها وحدة وحدة. ع اللابتوب بس، وبمتصفح Chrome أو Edge.</p>
-<div class="note"><b>إنت اللي بتحفظ، مش هي.</b><p>الإضافة بتعبّي الخانات قدامك وبتلوّنها. ما بتكبس «حفظ»، وما بتشوف كلمة سرك، وما بتبعث إشي ع الإنترنت. وبتشتغل بصفحة العلامات بأجيال وبموقع عاللوح بس.</p></div>
-${extV ? `<p class="note"><b class="okc">الإضافة شغّالة عندك ✓</b></p>` : ''}<h2>الاستعمال</h2><ol class="steps"><li><b>أول مرة لكل صف:</b> بأجيال افتح «جدول العلامات» للشعبة، واكبس زر «عاللوح»، وبعده «جيب هالصف». بينعمل الصف هون بكل طلابه.</li><li><b>وقت العلامات:</b> دخّلهم بسجل الصف هون. بعدها افتح جدول العلامات بأجيال، اكبس «عاللوح»، وبعده «عبّي»، وراجع واحفظ.</li></ol><div class="acts">${ext(AJYAL, 'افتح أجيال', 'btn go')}</div>
+<div class="note"><b>إنت اللي بتحفظ، مش هي.</b><p>الإضافة بتعبّي الخانات قدامك وبتلوّنها. ما بتكبس «حفظ»، وما بتشوف كلمة سرك، وما بتبعث إشي ع الإنترنت. وبتشتغل بصفحتي العلامات والغياب بأجيال وبموقع عاللوح بس.</p></div>
+${extV ? `<p class="note"><b class="okc">الإضافة شغّالة عندك ✓</b></p>` : ''}<h2>الاستعمال</h2><ol class="steps"><li><b>أول مرة لكل صف:</b> بأجيال افتح «جدول العلامات» للشعبة، واكبس زر «عاللوح»، وبعده «جيب هالصف». بينعمل الصف هون بكل طلابه.</li><li><b>وقت العلامات:</b> دخّلهم بسجل الصف هون. بعدها افتح جدول العلامات بأجيال، اكبس «عاللوح»، وبعده «عبّي»، وراجع واحفظ.</li><li><b>الغياب كل يوم (لمربي الصف):</b> بأجيال افتح «الانضباط المدرسي»، ولما تطلع الأسماء اكبس «عاللوح»، والصق رسالة الغياب. بتعلّم الغايبين لحالها، وأنت بتراجع وبتحفظ.</li></ol><div class="acts">${ext(AJYAL, 'افتح أجيال', 'btn go')}</div>
 <h2>التركيب، مرة وحدة</h2><ol class="steps"><li>نزّل الملف وفكّ ضغطه: كبسة يمين عليه، وبعدها «استخراج الكل».</li><li>افتح <b dir="ltr">chrome://extensions</b> واكتبها بخانة العنوان، وشغّل «وضع مطوّر البرامج».</li><li>اكبس «تحميل إضافة تم فك حزمتها»، واختار المجلد اللي طلع معك. لا تحذفه بعدها.</li></ol><a class="btn wide" href="${EXT}" download>نزّل الإضافة</a>
 <p style="margin-top:12px"><small>الإضافة بتنقل الأسماء والعلامات بين الصفحتين ع جهازك بس، وبتنمسح منها لما تسكّر المتصفح أو تطلع من حسابك. الأرقام الوطنية ما بتنقلها.</small></p>`;
 // بعد التسجيل: رسالة لأهل كل غايب، وكشف جاهز للنسخ
-const told = (c, d, ks) => { const a = ks.filter(s => d.absent.includes(s.id)); return a.length ? `<section class="card"><h3>بلّغ أهل الغايبين</h3><div class="chips">${a.map(s => B('gone:' + s.id, esc(s.name) + (s.phone ? '' : ' <small>بدون رقم</small>'))).join('')}</div><div class="acts">${B('abslist', 'انسخ كشف الغياب')}${ext(AJYAL, 'افتح أجيال')}</div><p style="margin-top:8px"><small>الكشف بترتيب أسماء صفك، بتبعثه للإدارة أو بتمشي عليه وأنت بتعبّي أجيال.</small></p></section>` : ''; };
+const told = (c, d, ks) => { const a = ks.filter(s => d.absent.includes(s.id)); return a.length ? `<section class="card"><h3>بلّغ أهل الغايبين</h3><div class="chips">${a.map(s => B('gone:' + s.id, esc(s.name) + (s.phone ? '' : ' <small>بدون رقم</small>'))).join('')}</div><div class="acts">${B('abslist', 'انسخ كشف الغياب')}${ext(AJYAL, 'افتح أجيال')}</div><p style="margin-top:8px"><small>الكشف بترتيب أسماء صفك، ${extV ? 'والإضافة بتعلّمهم لحالها بصفحة الغياب بأجيال، إذا إنت مربي الصف.' : 'بتبعثه للإدارة أو بتمشي عليه وأنت بتعبّي أجيال.'}</small></p></section>` : ''; };
 /* ===== الغياب من رسالة ===== */
 const readAbs = () => { const a = S.abs, r = L.absent(a.text, kidsOf(a.cls)); a.r = r; return r; };
 // بنختار الصف اللي أسماؤه أكثر إشي بالرسالة، إلا إذا المعلم اختار بنفسه
@@ -191,7 +191,7 @@ const gone = h => `<p class="note">هالصفحة مش موجودة.</p><div cla
 
 /* ===== التنقل والرسم ===== */
 let seq = 0, lastPath = '';
-async function route(keep) {
+async function route(keep) { share();
   const n = ++seq, path = location.hash.replace(/^#\/?/, ''), [a, b, c, d] = path.split('/'), moved = path !== lastPath;
   if ($('dlg').open) $('dlg').close();
   if (moved) { S.err = ''; if (a !== 'exam' || (c !== 'edit' && b !== 'new')) { if (S.draft?.id) S.draft = null; } if (a !== 'class') S.form = {}; if (a !== 'absent') S.abs = null; if (a === 'class' && lastPath.split('/')[1] !== b) { S.day = S.month = null; S.g = null; S.split = false; S.form = {}; } }
@@ -265,7 +265,8 @@ function sheetMsg(s, t) { $('dlg').innerHTML = `<div class="row"><h3 class="g">$
 const ordered = ps => Object.keys(L.GROUPS).flatMap(g => ps.filter(p => p.g === g));
 /* ===== الإضافة: الموقع بيحكي معها ع نفس الجهاز، بدون نسخ ولصق ===== */
 let extV = ''; const tell = m => window.postMessage({ src: 'allouh-app', ...m }, location.origin); let pt;
-function share() { if (!extV || !me) return; clearTimeout(pt); pt = setTimeout(async () => { try { await Promise.all(classes.map(c => needBook(c.id))); const packs = []; for (const c of classes) for (const t of [1, 2]) { const gr = grades[c.id]?.[t]; if (gr && Object.keys(gr).length) packs.push(L.pack(c, t, books[c.id]?.[t] || L.freshParts(), kidsOf(c.id), gr)); } tell({ type: 'packs', packs }); } catch (e) { console.warn(e); } }, 600); }
+function share() { if (!extV || !me) return; clearTimeout(pt); pt = setTimeout(async () => { try { await Promise.all([needDays(classes.map(c => c.id)), ...classes.map(c => needBook(c.id))]); const packs = []; for (const c of classes) for (const t of [1, 2]) { const gr = grades[c.id]?.[t]; if (gr && Object.keys(gr).length) packs.push(L.pack(c, t, books[c.id]?.[t] || L.freshParts(), kidsOf(c.id), gr)); } const from = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10), att = classes.map(c => { const ks = kidsOf(c.id), ix = l => l.map(i => ks.findIndex(k => k.id === i)).filter(i => i >= 0); return { c: c.name, k: ks.map(k => k.name), d: Object.fromEntries(daysOf(c.id).filter(d => d.day >= from).map(d => [d.day, { a: ix(d.absent), l: ix(d.late) }])) }; }).filter(x => x.k.length);
+  tell({ type: 'packs', packs, att }); } catch (e) { console.warn(e); } }, 600); }
 addEventListener('message', e => { if (e.source !== window || e.origin !== location.origin || e.data?.src !== 'allouh-ext') return; const m = e.data; if (m.type === 'hello') { const first = !extV; extV = String(m.v || '1'); share(); if (first && me && /^#\/(ajyal|class\/.+\/book)/.test(location.hash)) route(true); } if (m.type === 'class' && m.data && Array.isArray(m.data.names)) { S.inc = m.data; incoming(); } });
 function incoming() {
   const d = S.inc; if (!d || !me || $('dlg').open) return; const names = d.names.filter(x => typeof x === 'string').map(x => x.trim().slice(0, 60)).filter(x => x.length > 1).slice(0, 100), same = (a, b) => L.base(a).replace(/\s+/g, ' ').trim() === L.base(b).replace(/\s+/g, ' ').trim(); S.incNames = names; S.incAt = d.at;

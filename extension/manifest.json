@@ -1,8 +1,8 @@
 {
  "manifest_version": 3,
  "name": "عاللوح لأجيال",
- "version": "1.1.1",
- "description": "بتجيب صفوفك من أجيال لعاللوح، وبتعبّي علاماتك بجدول العلامات. أنت بتراجع وأنت بتحفظ.",
+ "version": "1.2.0",
+ "description": "بتجيب صفوفك من أجيال لعاللوح، وبتعبّي علاماتك وغياب صفك. أنت بتراجع وأنت بتحفظ.",
  "icons": {
   "128": "icon.png"
  },
@@ -15,7 +15,8 @@
  "content_scripts": [
   {
    "matches": [
-    "https://ajyal.moe.gov.jo/emis/EduWaveEducational/DegreesEducationalPathSystem.aspx*"
+    "https://ajyal.moe.gov.jo/emis/EduWaveEducational/DegreesEducationalPathSystem.aspx*",
+    "https://ajyal.moe.gov.jo/emis/EduWaveSMS/ManageAttendance.aspx*"
    ],
    "js": [
     "logic.js",
